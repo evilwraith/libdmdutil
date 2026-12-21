@@ -348,7 +348,16 @@ if(BUILD_SHARED)
          target_link_libraries(dmdutil-play-dump PUBLIC dmdutil_shared)
       endif()
 
-      if(ENABLE_SERUM)
+      # The converter (.cRZ to .cROMc) needs Serum_SetGenerateCRomC(), which libserum 3.0.0 no longer has:
+      # that libserum reads a .cROMc only.
+      set(DMDUTIL_SERUM_CAN_GENERATE_CROMC OFF)
+      if(ENABLE_SERUM AND EXISTS "${CMAKE_SOURCE_DIR}/third-party/include/serum-decode.h")
+         file(STRINGS "${CMAKE_SOURCE_DIR}/third-party/include/serum-decode.h" _serum_generate REGEX "Serum_SetGenerateCRomC")
+         if(_serum_generate)
+            set(DMDUTIL_SERUM_CAN_GENERATE_CROMC ON)
+         endif()
+      endif()
+      if(DMDUTIL_SERUM_CAN_GENERATE_CROMC)
          add_executable(dmdutil-convert-serum
             src/tools/convertSerum.cpp
          )
@@ -371,7 +380,7 @@ if(BUILD_SHARED)
          if(ENABLE_SERUM)
             add_dependencies(dmdutil-play-dump copy_ext_libs)
          endif()
-         if(ENABLE_SERUM)
+         if(DMDUTIL_SERUM_CAN_GENERATE_CROMC)
             add_dependencies(dmdutil-convert-serum copy_ext_libs)
          endif()
          add_dependencies(dmdutil-compare-dumps copy_ext_libs)
